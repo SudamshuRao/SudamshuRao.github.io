@@ -156,6 +156,9 @@
   .status.local{background:var(--paper);color:var(--ink);border:1.5px solid var(--line)}
   .gallery.g3{grid-template-columns:1fr 1fr}
   .gallery.g3 img:first-child{grid-column:1/-1}
+  .vid{margin:0}
+  .vid video{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--line);background:var(--mist)}
+  .vid figcaption{font-size:14.5px;color:var(--ink-soft);margin-top:10px;font-style:italic}
   .more-note{margin:22px 0 0;color:var(--ink-soft);font-size:15px}
 
   /* tinkering */
@@ -493,18 +496,33 @@ const PROJECTS = [
     code:"https://github.com/SudamshuRao/pharmacy-spend-analytics"
   },
   {
-    title:"AI Resume Screener",
-    hook:"Eight specialized agents read a resume against a job description and explain the score they give it.",
+    title:"HireIQ: where do I fall short for this job?",
+    hook:"Given my resume and a job posting, where do I fall short, and what should I change before I apply?",
     cats:["agents","fullstack"],
-    tools:["React","FastAPI","LangGraph","ChromaDB","SBERT"],
-    why:"Most resume screeners hand you a number with no reasoning. I wanted one that shows its work.",
+    tools:["Python","LangGraph","Groq","Llama 3.3 70B","FastAPI","PostgreSQL","React","Docker"],
+    thumb:"assets/hireiq/HireIQ_poster.png",
+    video:{
+      src:"assets/hireiq/HireIQ_demo_sample.mp4",
+      poster:"assets/hireiq/HireIQ_poster.png",
+      caption:"Walkthrough of the full pipeline. AI outputs and scores shown are sample data from an offline stand-in for the LLM; a live run will produce different results."
+    },
+    why:"While job hunting, I kept wondering what actually happens to my resume after I hit apply. Applicant tracking systems are a black box, so I built my own version to understand the moving parts: how a posting breaks down into required skills and keywords, how a resume gets matched against them, and where formatting can trip things up. Then I made it useful by having it show where I fall short for a specific role and what to change before I apply.",
     built:[
-      "8 agents orchestrated in a stateful LangGraph StateGraph, with fault-tolerant routing, retries and SSE streaming.",
-      "A hybrid evaluator combining SBERT embeddings, ChromaDB-based RAG and deterministic skill matching into an explainable Fit Score."
+      "A LangGraph pipeline where a supervisor sends each application through 7 LLM agents on Groq (Llama 3.3 70B), from resume parsing and job-description analysis to tailored bullets, a cover letter and interview prep. Company context is inferred from the job description, then a rule-based scorer runs as the 8th step.",
+      "Deterministic scoring on top of the LLM: match % and skills come from a skill matcher with synonyms, and HireIQ's own 0–100 ATS-style score adds up keyword coverage (50), required skills (30) and formatting (20).",
+      "Two FastAPI services with PostgreSQL, email sign-in codes, an application tracker, rate limits and live progress streaming, plus a React frontend with four result tabs and a Career Coach chat, all in Docker Compose. Built solo."
     ],
-    learned:"Agents fail in boring ways: timeouts, malformed outputs, loops. Most of the engineering went into routing and retries, not prompts.",
-    next:"Evaluation sets to measure how well Fit Scores agree with human reviewers.",
-    demo:{status:"soon"}, code:GITHUB
+    resultsTitle:"What I fixed",
+    results:[
+      "False skill matches: \"TypeScript\" was being matched through the alias \"ts\" inside words like \"results\". I switched to whole-word matching, and 4 new regression tests pass.",
+      "Restored the ATS-style scorer end to end: it runs as step 8, its score is saved to the database, and it shows as a card in the UI.",
+      "Three blockers that stopped the app from building: a Docker build path, a retired Groq model default, and a JSX file the current Vite version wouldn't build."
+    ],
+    resultsNote:"Runs locally with Docker and isn't deployed yet. The score is HireIQ's own heuristic, not a real applicant tracking system.",
+    learned:"A two-letter alias, \"ts\", matched inside ordinary words, so the tool told people they had skills they didn't. Plain substring matching is a trap when the output tells someone they're qualified.",
+    next:"Locking down the sign-in code (it's only safe in development right now), updating the older test suites, and recording a demo with real model output to replace the sample-data video.",
+    demo:{status:"local"},
+    code:"https://github.com/SudamshuRao/AI-Resume-Screener"
   },
   {
     title:"Fit Your Macros",
@@ -570,7 +588,7 @@ const list = document.getElementById("projects");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 PROJECTS.forEach((p,i) => {
   const li = document.createElement("li");
-  li.className = "proj" + (p.images ? " has-thumb" : "");
+  li.className = "proj" + ((p.images || p.thumb) ? " has-thumb" : "");
   li.dataset.cats = p.cats.join(" ");
   const id = "case-"+i;
   const glyph = p.cats.map(c => `<span class="hexdot" style="background:${CATS[c].color}" title="${CATS[c].label}"></span>`).join("");
@@ -581,9 +599,11 @@ PROJECTS.forEach((p,i) => {
     : p.demo.status === "local" ? ""
     : `<span>Live demo coming soon</span>`;
   const links = `<div class="case-links">${demoLink}<a href="${esc(p.code)}">Code on GitHub</a>${(p.links||[]).map(l=>`<a href="${esc(l.url)}">${esc(l.label)}</a>`).join("")}</div>`;
-  const thumb = p.images ? `<img class="thumb" src="${p.images[0].src}" alt="" loading="lazy">` : "";
+  const thumbSrc = p.thumb || (p.images && p.images[0].src);
+  const thumb = thumbSrc ? `<img class="thumb" src="${thumbSrc}" alt="" loading="lazy">` : "";
   const embed = p.embed ? `<div class="wide embed"><iframe src="${esc(p.embed.src)}" title="${esc(p.embed.title)}" loading="lazy"></iframe><a class="embed-link" href="${esc(p.embed.full)}">Open full map ↗</a></div>` : "";
-  const gallery = p.embed ? embed : p.images ? `<div class="wide gallery g${p.images.length}">${p.images.map(im=>`<img src="${im.src}" alt="${esc(im.alt)}" loading="lazy">`).join("")}</div>` : "";
+  const video = p.video ? `<figure class="wide vid"><video src="${esc(p.video.src)}" poster="${esc(p.video.poster)}" autoplay muted loop playsinline controls preload="metadata"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : "";
+  const gallery = p.video ? video : p.embed ? embed : p.images ? `<div class="wide gallery g${p.images.length}">${p.images.map(im=>`<img src="${im.src}" alt="${esc(im.alt)}" loading="lazy">`).join("")}</div>` : "";
   const body = p.comingSoon
     ? `<div class="case soon-case">
          <div class="wide"><h4>The full write-up is coming soon</h4><p>The dashboard and code are already public if you want an early look.</p></div>
@@ -594,7 +614,7 @@ PROJECTS.forEach((p,i) => {
         <div><h4>Why I built it</h4><p>${esc(p.why)}</p></div>
         <div><h4>What I learned</h4><p>${esc(p.learned)}</p></div>
         <div class="wide"><h4>What I built</h4><ul>${p.built.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>
-        ${p.results ? `<div class="wide"><h4>What I found</h4><ul>${p.results.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${p.resultsNote ? `<p class="fine">${esc(p.resultsNote)}</p>` : ""}</div>` : ""}
+        ${p.results ? `<div class="wide"><h4>${esc(p.resultsTitle || "What I found")}</h4><ul>${p.results.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${p.resultsNote ? `<p class="fine">${esc(p.resultsNote)}</p>` : ""}</div>` : ""}
         <div><h4>What's next</h4><p>${esc(p.next)}</p></div>
         <div><h4>See it</h4>${links}</div>
       </div>`;
@@ -617,6 +637,10 @@ list.addEventListener("click", e => {
   if (!btn) return;
   btn.setAttribute("aria-expanded", btn.getAttribute("aria-expanded") === "true" ? "false" : "true");
 });
+
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  list.querySelectorAll("video[autoplay]").forEach(v => { v.removeAttribute("autoplay"); v.pause(); });
+}
 
 /* ---------- Filters ---------- */
 const filters = document.querySelector(".filters");
