@@ -407,7 +407,7 @@ const PROJECTS = [
     tools:["Python","statsmodels","DuckDB","dbt","Quarto","Plotly"],
     why:"I wanted to apply for WHOOP's Product Analyst role with evidence rather than claims, so I built the analysis I'd expect to do in the job, using only real public data. None of it is WHOOP data.",
     built:[
-      "A dbt + DuckDB pipeline with data tests over public workout logs, the HeartSteps trial and 3,428 app reviews.",
+      "A dbt + DuckDB pipeline with data tests over public workout logs, the HeartSteps trial (6,331 decision points) and 3,428 app reviews. Along the way I traced and fixed data-integrity bugs, including a stray 2016 workout that marked most members as lapsed.",
       "A lapse analysis with Kaplan–Meier survival curves, plus an experiment readout with the analysis plan committed before looking at outcomes.",
       "A power analysis for a check-in A/B test, checked by simulation. Built solo with AI assistance."
     ],
@@ -417,7 +417,7 @@ const PROJECTS = [
       "A test to detect a 2-point lift needs 19,316 lapsed members, at 79.5% power in simulation."
     ],
     resultsNote:"Lapse findings are associations, not causes.",
-    learned:"The most useful moments were when a number got worse: removing look-ahead cut a \"slowdown before lapse\" signal from 11 points to 5, and a blind test sank my review classifier.",
+    learned:"The most useful moments were when a number got worse: removing look-ahead cut a \"slowdown before lapse\" signal from 11 points to 5, and a blind test sank my review classifier. Redesigning the labeling protocol then raised agreement between my labeling passes from κ 0.03–0.38 to 0.48–0.66.",
     next:"A second rater for the review labels, and real lapse volume in place of my assumed member base.",
     demo:{status:"live", url:"https://sudamshurao.github.io/whoop-first-30-days/"},
     code:"https://github.com/SudamshuRao/whoop-first-30-days",
@@ -467,12 +467,12 @@ const PROJECTS = [
     why:"I built it for an Analyst role in Sales AI & Innovation at American Airlines, which asks for AI agents, governance and analytics. I wanted to show the whole chain on real data, from raw files to a model to an AI assistant whose numbers you can trace. It uses only public U.S. DOT data. None of it is American Airlines data.",
     built:[
       "A bronze/silver/gold Delta Lake lakehouse over 105.8M DOT airfare ticket records and 24.1M on-time flight records, with lineage and 12 automated data-quality checks.",
-      "A share-shift early-warning model (LightGBM, strictly time-based validation, tracked in MLflow) with per-market SHAP drivers, a model card and drift monitoring.",
-      "A local-LLM sales copilot (Ollama): the LLM produces a structured plan and a semantic layer turns it into SQL, so the LLM never writes metric SQL. It has guardrails, a groundedness check on every number it reports, and an audit log.",
+      "A share-shift early-warning model (LightGBM, strictly time-based validation, tracked in MLflow) with per-market SHAP drivers, a model card, and drift monitoring (PSI) that surfaced a real 2025 demand slowdown.",
+      "A local-LLM sales copilot (Ollama): the LLM produces a structured plan and a semantic layer turns it into SQL, so the LLM never writes metric SQL, with a one-shot repair loop for invalid plans. It has guardrails, a groundedness check on every number it reports, and an audit log.",
       "Built solo with AI assistance."
     ],
     results:[
-      "On held-out quarters, 72.2% of the top-10% flagged markets really did lose 3+ share points, a rate the simple momentum baseline matched. The model's lift is modest but real: PR-AUC 0.605 vs 0.573, and better calibration (Brier 0.129 vs 0.198).",
+      "On held-out quarters, 72.2% of the top-10% flagged markets really did lose 3+ share points, against a 22% base rate. The simple momentum baseline matched that top-10% rate. The model's lift is modest but real: PR-AUC 0.605 vs 0.573, and better calibration (Brier 0.129 vs 0.198).",
       "Scored 783 American Airlines markets for 2025Q2: 70 high, 146 medium and 567 low risk.",
       "Example: American's Dallas/Fort Worth–New York share fell from 52.4% to 39.2%, then recovered to 45.0%."
     ],
@@ -487,16 +487,16 @@ const PROJECTS = [
     ]
   },
   {
-    title:"Pharmacy Spend Analytics: Medicare Part D",
+    title:"Drug Spend Drivers & Savings Analysis",
     hook:"Medicare Part D drug spend rose $94.6B in four years. What drove it, which drugs matter most, and where are the savings for a health system's pharmacy team?",
     cats:["analytics"],
-    tools:["Python","SQL","DuckDB"],
+    tools:["Python","SQL","DuckDB","pandas"],
     comingSoon:true,
     demo:{status:"live", url:"https://sudamshurao.github.io/pharmacy-spend-analytics/dashboard/"},
     code:"https://github.com/SudamshuRao/pharmacy-spend-analytics"
   },
   {
-    title:"HireIQ: where do I fall short for this job?",
+    title:"AI Resume Screener",
     hook:"Given my resume and a job posting, where do I fall short, and what should I change before I apply?",
     cats:["agents","fullstack"],
     tools:["Python","LangGraph","Groq","Llama 3.3 70B","FastAPI","PostgreSQL","React","Docker"],
@@ -531,7 +531,7 @@ const PROJECTS = [
     tools:["React Native","FastAPI","PostgreSQL","Ollama"],
     why:"Hitting protein targets is easy at home and hard when you eat out. I built the tool I wanted on my own phone.",
     built:[
-      "12 screens and 25+ endpoints, with a rule-based scoring and meal-splitting engine.",
+      "12 screens and 25+ endpoints on a multi-tenant-ready schema, with a rule-based scoring and meal-splitting engine (full, partial and N-way splits).",
       "Just 4 targeted calls to a local LLM (Ollama), only where language really helps.",
       "1,353+ menu items across 10 restaurant chains, plus OpenStreetMap-based restaurant search."
     ],
@@ -547,7 +547,8 @@ const PROJECTS = [
     why:"A fraud flag nobody can explain is hard to act on.",
     built:[
       "A Random Forest on engineered features (log scaling, z-scores, categorical encoding).",
-      "A LoRA fine-tune of LLaMA-3 (~400K trainable parameters) whose explanations are constrained to the classifier's outputs."
+      "A LoRA fine-tune of LLaMA-3 (~400K trainable parameters) whose explanations are constrained to the classifier's outputs, to reduce hallucination.",
+      "A batch inference pipeline with LangChain orchestration and a Gradio UI for analyzing CSV files."
     ],
     learned:"Grounding the LLM in the classifier's actual outputs was the difference between useful explanations and confident fiction.",
     next:"Comparing explanation quality across model sizes.",
@@ -560,10 +561,10 @@ const PROJECTS = [
     tools:["PyTorch","Hugging Face","DPO","Llama 3"],
     why:"Everyone aligns their models. We wanted to know what that costs in reasoning.",
     built:[
-      "DPO fine-tuning of Llama 3.1 8B and 3.2 1B on ELI5 data (4×A100).",
+      "DPO fine-tuning of Llama 3.1 8B and 3.2 1B on ELI5 data (4×A100, FP16), with a TF-IDF passage-selection step to preprocess ELI5's supporting documents.",
       "A before-and-after evaluation on GSM8K and MMLU, with ROSCOE reasoning-quality metrics."
     ],
-    learned:"+8.3 points on MMLU humanities, but −5.3 on multi-step reasoning. Clarity and depth pulled against each other, more so at 1B scale.",
+    learned:"+8.3 points on MMLU humanities and +3.5 on single-step GSM8K, but −5.3 on multi-step reasoning. Clarity and depth pulled against each other, more so at 1B scale.",
     next:"Testing whether reasoning-focused preference data closes the gap.",
     demo:{status:"soon"}, code:GITHUB
   },
